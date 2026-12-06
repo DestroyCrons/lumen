@@ -59,16 +59,15 @@ export class Model {
      *
      * `lang` is required: the language text is normalized as before it is
      * tokenized, one of `"en"`, `"fr"`, `"de"`, `"es"`, `"pt"`, `"ar"`, `"hi"`,
-     * `"ko"`, `"pl"`, `"sv"`, `"fi"`, `"no"`, `"it"`, `"nl"`, `"ja"`, `"zh"`,
-     * `"da"`, `"tr"`, or `"none"`
+     * `"ko"`, `"pl"`, `"sv"`, `"fi"`, `"no"`, `"it"`, `"nl"`, `"ja"`,
+     * or `"none"`
      * to hand text to the tokenizer as written. The spoken forms of `@`, `+`
      * and `=` differ per language, so there is nothing safe to default to.
      *
      * `rewrites` is optional and picks which word rewrites run on the
-     * normalized text: `"default"` (numbers, currency, dashed-digits, emails,
-     * urls, abbreviations, elongations), `"all"` (those and phones, times,
-     * dates), `"none"`, or a comma-separated list of rule names. The rules
-     * only read `"en"`, `"fr"`, `"de"`, `"es"` and `"pt"`.
+     * normalized text: `"default"` (numbers, currency, dashed-digits, codes,
+     * emails, urls, abbreviations, elongations, local-dates), `"all"` (those and phones, times,
+     * dates), `"none"`, or a comma-separated list of rule names.
      *
      * `conditions` is optional and sets the config's conditioners, each as `"NAME=VALUE"`,
      * e.g. `["duration_delta=0.5"]`. Those left out take their defaults.
@@ -142,6 +141,61 @@ export class Preparer {
 }
 
 /**
+ * A loaded speech-to-text model.
+ */
+export class Transcriber {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Seconds the words run behind the audio.
+     */
+    delay(): number;
+    /**
+     * The windows of the end-of-turn heads, in seconds; empty for a model without them.
+     */
+    inactivity_windows(): Float32Array;
+    /**
+     * Loads an export from its files: `config_json`, `tokenizer_json`, and the weights, each a
+     * safetensors or a GGUF file. `encoder` is a Graphon's encoder (`gemimi`); a Graphlet has
+     * none. `quant` is `"q8"`, which quantizes float weights at load, or `"f32"`.
+     */
+    static load(config_json: Uint8Array, tokenizer_json: Uint8Array, weights: Uint8Array, encoder: Uint8Array | null | undefined, quant: string): Transcriber;
+    /**
+     * The rate of the audio the model reads, in Hz. Sessions take any rate and resample it.
+     */
+    sample_rate(): number;
+    /**
+     * Starts a stream of audio at `sample_rate` Hz.
+     */
+    session(sample_rate: number): TranscriberSession;
+}
+
+/**
+ * One stream of audio on a [`Transcriber`].
+ */
+export class TranscriberSession {
+    private constructor();
+    free(): void;
+    [Symbol.dispose](): void;
+    /**
+     * Brings out the last words of the audio pushed so far, by running the model's delay on
+     * silence. The session carries on after it.
+     */
+    flush(): Array<any>;
+    /**
+     * The probability that the speaker stays silent for each of the model's windows, after the
+     * last step; empty before the first step and for a model without end-of-turn heads.
+     */
+    inactivity(): Float32Array;
+    /**
+     * Feeds mono samples in [-1, 1] at the session's rate, in pieces of any length. Returns the
+     * words the model finished writing, each `{ text, start, end }` in seconds of that audio.
+     */
+    push(pcm: Float32Array): Array<any>;
+}
+
+/**
  * CPU SIMD features the wasm module was compiled with. The relevant one
  * for browser builds is `simd128`; `avx`/`neon`/`f16c` are reported for
  * completeness so it's clear which native-target builds enabled them.
@@ -152,6 +206,16 @@ export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembl
 
 export interface InitOutput {
     readonly memory: WebAssembly.Memory;
+    readonly __wbg_transcriber_free: (a: number, b: number) => void;
+    readonly __wbg_transcribersession_free: (a: number, b: number) => void;
+    readonly transcriber_delay: (a: number) => number;
+    readonly transcriber_inactivity_windows: (a: number) => [number, number];
+    readonly transcriber_load: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
+    readonly transcriber_sample_rate: (a: number) => number;
+    readonly transcriber_session: (a: number, b: number) => [number, number, number];
+    readonly transcribersession_flush: (a: number) => [number, number, number];
+    readonly transcribersession_inactivity: (a: number) => [number, number];
+    readonly transcribersession_push: (a: number, b: number, c: number) => [number, number, number];
     readonly __wbg_model_free: (a: number, b: number) => void;
     readonly __wbg_preparer_free: (a: number, b: number) => void;
     readonly cpu_features: () => any;
@@ -173,8 +237,8 @@ export interface InitOutput {
     readonly preparer_plan: (a: number, b: number, c: number) => [number, number, number];
     readonly preparer_sample_rate: (a: number) => number;
     readonly preparer_voice: (a: number, b: number, c: number) => [number, number, number];
-    readonly wasm_bindgen_2e90d7990a87b34___convert__closures_____invoke___wasm_bindgen_2e90d7990a87b34___JsValue__core_d941ad8722425d2e___result__Result_____wasm_bindgen_2e90d7990a87b34___JsError___true_: (a: number, b: number, c: any) => [number, number];
-    readonly wasm_bindgen_2e90d7990a87b34___convert__closures_____invoke___js_sys_1e9f3eb43ac75bb5___Function_fn_wasm_bindgen_2e90d7990a87b34___JsValue_____wasm_bindgen_2e90d7990a87b34___sys__Undefined___js_sys_1e9f3eb43ac75bb5___Function_fn_wasm_bindgen_2e90d7990a87b34___JsValue_____wasm_bindgen_2e90d7990a87b34___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
+    readonly wasm_bindgen_8f99b3d129d3a351___convert__closures_____invoke___wasm_bindgen_8f99b3d129d3a351___JsValue__core_6a51abefd5362b2___result__Result_____wasm_bindgen_8f99b3d129d3a351___JsError___true_: (a: number, b: number, c: any) => [number, number];
+    readonly wasm_bindgen_8f99b3d129d3a351___convert__closures_____invoke___js_sys_4eab9e04c7d22398___Function_fn_wasm_bindgen_8f99b3d129d3a351___JsValue_____wasm_bindgen_8f99b3d129d3a351___sys__Undefined___js_sys_4eab9e04c7d22398___Function_fn_wasm_bindgen_8f99b3d129d3a351___JsValue_____wasm_bindgen_8f99b3d129d3a351___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
     readonly __wbindgen_malloc: (a: number, b: number) => number;
     readonly __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
     readonly __wbindgen_exn_store: (a: number) => void;

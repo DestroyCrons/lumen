@@ -1,6 +1,16 @@
 /* tslint:disable */
 /* eslint-disable */
 export const memory: WebAssembly.Memory;
+export const __wbg_transcriber_free: (a: number, b: number) => void;
+export const __wbg_transcribersession_free: (a: number, b: number) => void;
+export const transcriber_delay: (a: number) => number;
+export const transcriber_inactivity_windows: (a: number) => [number, number];
+export const transcriber_load: (a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number, j: number) => [number, number, number];
+export const transcriber_sample_rate: (a: number) => number;
+export const transcriber_session: (a: number, b: number) => [number, number, number];
+export const transcribersession_flush: (a: number) => [number, number, number];
+export const transcribersession_inactivity: (a: number) => [number, number];
+export const transcribersession_push: (a: number, b: number, c: number) => [number, number, number];
 export const __wbg_model_free: (a: number, b: number) => void;
 export const __wbg_preparer_free: (a: number, b: number) => void;
 export const cpu_features: () => any;
@@ -22,8 +32,8 @@ export const preparer_new: (a: number, b: number, c: number, d: number, e: numbe
 export const preparer_plan: (a: number, b: number, c: number) => [number, number, number];
 export const preparer_sample_rate: (a: number) => number;
 export const preparer_voice: (a: number, b: number, c: number) => [number, number, number];
-export const wasm_bindgen_2e90d7990a87b34___convert__closures_____invoke___wasm_bindgen_2e90d7990a87b34___JsValue__core_d941ad8722425d2e___result__Result_____wasm_bindgen_2e90d7990a87b34___JsError___true_: (a: number, b: number, c: any) => [number, number];
-export const wasm_bindgen_2e90d7990a87b34___convert__closures_____invoke___js_sys_1e9f3eb43ac75bb5___Function_fn_wasm_bindgen_2e90d7990a87b34___JsValue_____wasm_bindgen_2e90d7990a87b34___sys__Undefined___js_sys_1e9f3eb43ac75bb5___Function_fn_wasm_bindgen_2e90d7990a87b34___JsValue_____wasm_bindgen_2e90d7990a87b34___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
+export const wasm_bindgen_8f99b3d129d3a351___convert__closures_____invoke___wasm_bindgen_8f99b3d129d3a351___JsValue__core_6a51abefd5362b2___result__Result_____wasm_bindgen_8f99b3d129d3a351___JsError___true_: (a: number, b: number, c: any) => [number, number];
+export const wasm_bindgen_8f99b3d129d3a351___convert__closures_____invoke___js_sys_4eab9e04c7d22398___Function_fn_wasm_bindgen_8f99b3d129d3a351___JsValue_____wasm_bindgen_8f99b3d129d3a351___sys__Undefined___js_sys_4eab9e04c7d22398___Function_fn_wasm_bindgen_8f99b3d129d3a351___JsValue_____wasm_bindgen_8f99b3d129d3a351___sys__Undefined_______true_: (a: number, b: number, c: any, d: any) => void;
 export const __wbindgen_malloc: (a: number, b: number) => number;
 export const __wbindgen_realloc: (a: number, b: number, c: number, d: number) => number;
 export const __wbindgen_exn_store: (a: number) => void;

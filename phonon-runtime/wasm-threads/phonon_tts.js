@@ -125,16 +125,15 @@ export class Model {
      *
      * `lang` is required: the language text is normalized as before it is
      * tokenized, one of `"en"`, `"fr"`, `"de"`, `"es"`, `"pt"`, `"ar"`, `"hi"`,
-     * `"ko"`, `"pl"`, `"sv"`, `"fi"`, `"no"`, `"it"`, `"nl"`, `"ja"`, `"zh"`,
-     * `"da"`, `"tr"`, or `"none"`
+     * `"ko"`, `"pl"`, `"sv"`, `"fi"`, `"no"`, `"it"`, `"nl"`, `"ja"`,
+     * or `"none"`
      * to hand text to the tokenizer as written. The spoken forms of `@`, `+`
      * and `=` differ per language, so there is nothing safe to default to.
      *
      * `rewrites` is optional and picks which word rewrites run on the
-     * normalized text: `"default"` (numbers, currency, dashed-digits, emails,
-     * urls, abbreviations, elongations), `"all"` (those and phones, times,
-     * dates), `"none"`, or a comma-separated list of rule names. The rules
-     * only read `"en"`, `"fr"`, `"de"`, `"es"` and `"pt"`.
+     * normalized text: `"default"` (numbers, currency, dashed-digits, codes,
+     * emails, urls, abbreviations, elongations, local-dates), `"all"` (those and phones, times,
+     * dates), `"none"`, or a comma-separated list of rule names.
      *
      * `conditions` is optional and sets the config's conditioners, each as `"NAME=VALUE"`,
      * e.g. `["duration_delta=0.5"]`. Those left out take their defaults.
@@ -345,6 +344,156 @@ export class Preparer {
 if (Symbol.dispose) Preparer.prototype[Symbol.dispose] = Preparer.prototype.free;
 
 /**
+ * A loaded speech-to-text model.
+ */
+export class Transcriber {
+    static __wrap(ptr) {
+        const obj = Object.create(Transcriber.prototype);
+        obj.__wbg_ptr = ptr;
+        TranscriberFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        TranscriberFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_transcriber_free(ptr, 0);
+    }
+    /**
+     * Seconds the words run behind the audio.
+     * @returns {number}
+     */
+    delay() {
+        const ret = wasm.transcriber_delay(this.__wbg_ptr);
+        return ret;
+    }
+    /**
+     * The windows of the end-of-turn heads, in seconds; empty for a model without them.
+     * @returns {Float32Array}
+     */
+    inactivity_windows() {
+        const ret = wasm.transcriber_inactivity_windows(this.__wbg_ptr);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * Loads an export from its files: `config_json`, `tokenizer_json`, and the weights, each a
+     * safetensors or a GGUF file. `encoder` is a Graphon's encoder (`gemimi`); a Graphlet has
+     * none. `quant` is `"q8"`, which quantizes float weights at load, or `"f32"`.
+     * @param {Uint8Array} config_json
+     * @param {Uint8Array} tokenizer_json
+     * @param {Uint8Array} weights
+     * @param {Uint8Array | null | undefined} encoder
+     * @param {string} quant
+     * @returns {Transcriber}
+     */
+    static load(config_json, tokenizer_json, weights, encoder, quant) {
+        const ptr0 = passArray8ToWasm0(config_json, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ptr1 = passArray8ToWasm0(tokenizer_json, wasm.__wbindgen_malloc);
+        const len1 = WASM_VECTOR_LEN;
+        const ptr2 = passArray8ToWasm0(weights, wasm.__wbindgen_malloc);
+        const len2 = WASM_VECTOR_LEN;
+        var ptr3 = isLikeNone(encoder) ? 0 : passArray8ToWasm0(encoder, wasm.__wbindgen_malloc);
+        var len3 = WASM_VECTOR_LEN;
+        const ptr4 = passStringToWasm0(quant, wasm.__wbindgen_malloc, wasm.__wbindgen_realloc);
+        const len4 = WASM_VECTOR_LEN;
+        const ret = wasm.transcriber_load(ptr0, len0, ptr1, len1, ptr2, len2, ptr3, len3, ptr4, len4);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return Transcriber.__wrap(ret[0]);
+    }
+    /**
+     * The rate of the audio the model reads, in Hz. Sessions take any rate and resample it.
+     * @returns {number}
+     */
+    sample_rate() {
+        const ret = wasm.transcriber_sample_rate(this.__wbg_ptr);
+        return ret >>> 0;
+    }
+    /**
+     * Starts a stream of audio at `sample_rate` Hz.
+     * @param {number} sample_rate
+     * @returns {TranscriberSession}
+     */
+    session(sample_rate) {
+        const ret = wasm.transcriber_session(this.__wbg_ptr, sample_rate);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return TranscriberSession.__wrap(ret[0]);
+    }
+}
+if (Symbol.dispose) Transcriber.prototype[Symbol.dispose] = Transcriber.prototype.free;
+
+/**
+ * One stream of audio on a [`Transcriber`].
+ */
+export class TranscriberSession {
+    static __wrap(ptr) {
+        const obj = Object.create(TranscriberSession.prototype);
+        obj.__wbg_ptr = ptr;
+        TranscriberSessionFinalization.register(obj, obj.__wbg_ptr, obj);
+        return obj;
+    }
+    __destroy_into_raw() {
+        const ptr = this.__wbg_ptr;
+        this.__wbg_ptr = 0;
+        TranscriberSessionFinalization.unregister(this);
+        return ptr;
+    }
+    free() {
+        const ptr = this.__destroy_into_raw();
+        wasm.__wbg_transcribersession_free(ptr, 0);
+    }
+    /**
+     * Brings out the last words of the audio pushed so far, by running the model's delay on
+     * silence. The session carries on after it.
+     * @returns {Array<any>}
+     */
+    flush() {
+        const ret = wasm.transcribersession_flush(this.__wbg_ptr);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+    /**
+     * The probability that the speaker stays silent for each of the model's windows, after the
+     * last step; empty before the first step and for a model without end-of-turn heads.
+     * @returns {Float32Array}
+     */
+    inactivity() {
+        const ret = wasm.transcribersession_inactivity(this.__wbg_ptr);
+        var v1 = getArrayF32FromWasm0(ret[0], ret[1]).slice();
+        wasm.__wbindgen_free(ret[0], ret[1] * 4, 4);
+        return v1;
+    }
+    /**
+     * Feeds mono samples in [-1, 1] at the session's rate, in pieces of any length. Returns the
+     * words the model finished writing, each `{ text, start, end }` in seconds of that audio.
+     * @param {Float32Array} pcm
+     * @returns {Array<any>}
+     */
+    push(pcm) {
+        const ptr0 = passArrayF32ToWasm0(pcm, wasm.__wbindgen_malloc);
+        const len0 = WASM_VECTOR_LEN;
+        const ret = wasm.transcribersession_push(this.__wbg_ptr, ptr0, len0);
+        if (ret[2]) {
+            throw takeFromExternrefTable0(ret[1]);
+        }
+        return takeFromExternrefTable0(ret[0]);
+    }
+}
+if (Symbol.dispose) TranscriberSession.prototype[Symbol.dispose] = TranscriberSession.prototype.free;
+
+/**
  * CPU SIMD features the wasm module was compiled with. The relevant one
  * for browser builds is `simd128`; `avx`/`neon`/`f16c` are reported for
  * completeness so it's clear which native-target builds enabled them.
@@ -493,7 +642,7 @@ function __wbg_get_imports(memory) {
             const ret = arg0.length;
             return ret;
         },
-        __wbg_log_643770672cd1fdee: function(arg0, arg1) {
+        __wbg_log_e251166598627ba6: function(arg0, arg1) {
             console.log(getStringFromWasm0(arg0, arg1));
         },
         __wbg_model_new: function(arg0) {
@@ -641,18 +790,18 @@ function __wbg_get_imports(memory) {
             return ret;
         },
         __wbindgen_cast_0000000000000001: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 1985, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___wasm_bindgen_de13a09ab9163a6a___JsValue__core_eb2ff45345ea5e1b___result__Result_____wasm_bindgen_de13a09ab9163a6a___JsError___true_);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 244, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___wasm_bindgen_de13a09ab9163a6a___JsValue______true_);
             return ret;
         },
         __wbindgen_cast_0000000000000002: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 2014, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___js_sys_3249ea1d2fbb15d7___futures__task__wait_async_polyfill__MessageEvent______true_);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 2523, ret: Result(Unit), inner_ret: Some(Result(Unit)) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___wasm_bindgen_de13a09ab9163a6a___JsValue__core_eb2ff45345ea5e1b___result__Result_____wasm_bindgen_de13a09ab9163a6a___JsError___true_);
             return ret;
         },
         __wbindgen_cast_0000000000000003: function(arg0, arg1) {
-            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 243, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
-            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___wasm_bindgen_de13a09ab9163a6a___JsValue______true_);
+            // Cast intrinsic for `Closure(Closure { owned: true, function: Function { arguments: [Externref], shim_idx: 2552, ret: Unit, inner_ret: Some(Unit) }, mutable: true }) -> Externref`.
+            const ret = makeMutClosure(arg0, arg1, wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___js_sys_3249ea1d2fbb15d7___futures__task__wait_async_polyfill__MessageEvent______true_);
             return ret;
         },
         __wbindgen_cast_0000000000000004: function(arg0) {
@@ -688,7 +837,7 @@ function __wbg_get_imports(memory) {
             getDataViewMemory0().setInt32(arg0 + 4 * 1, len1, true);
             getDataViewMemory0().setInt32(arg0 + 4 * 0, ptr1, true);
         },
-        memory: memory || new WebAssembly.Memory({initial:29,maximum:32768,shared:true}),
+        memory: memory || new WebAssembly.Memory({initial:30,maximum:32768,shared:true}),
     };
     return {
         __proto__: null,
@@ -696,12 +845,12 @@ function __wbg_get_imports(memory) {
     };
 }
 
-function wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___js_sys_3249ea1d2fbb15d7___futures__task__wait_async_polyfill__MessageEvent______true_(arg0, arg1, arg2) {
-    wasm.wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___js_sys_3249ea1d2fbb15d7___futures__task__wait_async_polyfill__MessageEvent______true_(arg0, arg1, arg2);
-}
-
 function wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___wasm_bindgen_de13a09ab9163a6a___JsValue______true_(arg0, arg1, arg2) {
     wasm.wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___wasm_bindgen_de13a09ab9163a6a___JsValue______true_(arg0, arg1, arg2);
+}
+
+function wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___js_sys_3249ea1d2fbb15d7___futures__task__wait_async_polyfill__MessageEvent______true_(arg0, arg1, arg2) {
+    wasm.wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___js_sys_3249ea1d2fbb15d7___futures__task__wait_async_polyfill__MessageEvent______true_(arg0, arg1, arg2);
 }
 
 function wasm_bindgen_de13a09ab9163a6a___convert__closures_____invoke___wasm_bindgen_de13a09ab9163a6a___JsValue__core_eb2ff45345ea5e1b___result__Result_____wasm_bindgen_de13a09ab9163a6a___JsError___true_(arg0, arg1, arg2) {
@@ -721,6 +870,12 @@ const ModelFinalization = (typeof FinalizationRegistry === 'undefined')
 const PreparerFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_preparer_free(ptr, 1));
+const TranscriberFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_transcriber_free(ptr, 1));
+const TranscriberSessionFinalization = (typeof FinalizationRegistry === 'undefined')
+    ? { register: () => {}, unregister: () => {} }
+    : new FinalizationRegistry(ptr => wasm.__wbg_transcribersession_free(ptr, 1));
 const wbg_rayon_PoolBuilderFinalization = (typeof FinalizationRegistry === 'undefined')
     ? { register: () => {}, unregister: () => {} }
     : new FinalizationRegistry(ptr => wasm.__wbg_wbg_rayon_poolbuilder_free(ptr, 1));
@@ -841,6 +996,13 @@ function makeMutClosure(arg0, arg1, f) {
 function passArray8ToWasm0(arg, malloc) {
     const ptr = malloc(arg.length * 1, 1) >>> 0;
     getUint8ArrayMemory0().set(arg, ptr / 1);
+    WASM_VECTOR_LEN = arg.length;
+    return ptr;
+}
+
+function passArrayF32ToWasm0(arg, malloc) {
+    const ptr = malloc(arg.length * 4, 4) >>> 0;
+    getFloat32ArrayMemory0().set(arg, ptr / 4);
     WASM_VECTOR_LEN = arg.length;
     return ptr;
 }
