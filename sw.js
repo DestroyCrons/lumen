@@ -1,9 +1,9 @@
-const REVISION = 'v6400-10559adb';
+const REVISION = 'v6500-5933d5ff';
 const CACHE_NAME = `lumen-reader-${REVISION}`;
 const PRECACHE_ASSETS = [
   "./",
-  "./assets/index-BCTvgiY8.css",
-  "./assets/index-BlXbA0AA.js",
+  "./assets/index-B4l67nOv.css",
+  "./assets/index-CHIMlWJZ.js",
   "./assets/rolldown-runtime-C_36Fl_j.js",
   "./assets/vendor-icons-6A7Bo2BA.js",
   "./assets/vendor-react-DhMEjSHQ.js",
